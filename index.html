@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Rhythmic Geometry – Android & Touch Edice</title>
+<title>Rhythmic Geometry PRO – Edukační & Live Sekvencer</title>
 <style>
   :root {
     --bg-dark: #0d1117;
@@ -20,7 +20,7 @@
   * {
     box-sizing: border-box; margin: 0; padding: 0;
     font-family: 'Segoe UI', system-ui, sans-serif;
-    touch-action: manipulation; /* Odstraní 300ms zpoždění dotyku na Androidu */
+    touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
   }
@@ -37,13 +37,17 @@
 
   button {
     background: #21262d; color: var(--text-main); border: 1px solid var(--border);
-    padding: 8px 11px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem;
+    padding: 8px 10px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.78rem;
   }
-  button:active { transform: scale(0.96); }
+  button:active { transform: scale(0.95); }
   button.active { background: var(--hat-color); color: #000; border-color: var(--hat-color); }
-  button.play-btn { background: #238636; border-color: #2ea043; color: #fff; min-width: 85px; }
+  button.play-btn { background: #238636; border-color: #2ea043; color: #fff; min-width: 78px; }
   button.play-btn.playing { background: #da3633; border-color: #f85149; }
+  button.rec-btn { background: #21262d; border-color: #f85149; color: #f85149; min-width: 72px; }
+  button.rec-btn.recording { background: #da3633; color: #fff; animation: pulse 1s infinite; }
   button.export-btn { background: #8957e5; border-color: #a371f7; color: #fff; }
+
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; } }
 
   .workspace {
     display: grid; grid-template-columns: 1fr 380px; flex: 1; max-width: 1300px; width: 100%; margin: 0 auto;
@@ -57,19 +61,19 @@
   .genre-header h1 { font-size: 1.4rem; font-style: italic; letter-spacing: 1.5px; text-transform: uppercase; }
   .bpm-control { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--text-muted); margin-top: 4px; font-size: 0.85rem; }
 
-  canvas#mainCanvas { width: 100%; max-width: 380px; height: auto; cursor: pointer; }
+  canvas#mainCanvas { width: 100%; max-width: 370px; height: auto; cursor: pointer; }
 
-  /* DOTYKOVÉ BICÍ PADY PRO HRANÍ PRSTY */
+  /* DOTYKOVÉ PADY */
   .touch-pads {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 440px; margin-top: 10px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 440px; margin-top: 8px;
   }
   .pad-btn {
-    padding: 14px 4px; border-radius: 10px; font-weight: 800; font-size: 0.8rem;
+    padding: 15px 4px; border-radius: 10px; font-weight: 800; font-size: 0.78rem;
     text-align: center; border: 2px solid var(--border); background: #161b22; color: #fff;
   }
-  .pad-btn:active, .pad-btn.hit { transform: scale(0.94); filter: brightness(1.4); }
+  .pad-btn:active { transform: scale(0.93); filter: brightness(1.5); }
 
-  /* MINI NÁHLEDY A VÝBĚR VRSTVY */
+  /* MINI NÁHLEDY */
   .mini-previews {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; width: 100%; max-width: 440px;
   }
@@ -113,6 +117,7 @@
   </div>
   <div style="display:flex; gap:6px;">
     <button class="play-btn" id="playBtn" onclick="togglePlay()">▶ Start</button>
+    <button class="rec-btn" id="recBtn" onclick="toggleRec()">● REC</button>
     <button class="export-btn" onclick="exportMIDI()">⬇ MIDI</button>
   </div>
 </header>
@@ -129,7 +134,7 @@
 
     <canvas id="mainCanvas" width="400" height="400"></canvas>
 
-    <!-- DOTYKOVÉ PADY PRO ŽIVÉ HRANÍ -->
+    <!-- DOTYKOVÉ PADY (S PODPOROU ŽIVÉHO NAHRÁVÁNÍ REC) -->
     <div class="touch-pads">
       <button class="pad-btn" style="border-color:var(--kick-color); color:var(--kick-color);" ontouchstart="triggerPad(event, 'kick')" onmousedown="triggerPad(event, 'kick')">🥁 KICK</button>
       <button class="pad-btn" style="border-color:var(--snare-color); color:var(--snare-color);" ontouchstart="triggerPad(event, 'snare')" onmousedown="triggerPad(event, 'snare')">🪘 SNARE</button>
@@ -201,8 +206,10 @@
 </div>
 
 <script>
-let isPlaying = false, currentStep = 0, bpm = 174, totalSteps = 16, selectedLayer = 'kick';
-let audioCtx = null, nextNoteTime = 0.0, schedulerTimer = null;
+let isPlaying = false, isRecording = false, currentStep = 0, lastVisualStep = 0;
+let bpm = 174, totalSteps = 16, selectedLayer = 'kick';
+let audioCtx = null, nextNoteTime = 0.0, lastStepAudioTime = 0.0, schedulerTimer = null;
+
 const colors = { kick: '#facc15', snare: '#f87171', hat: '#38bdf8', bass: '#a855f7' };
 let muted = { kick: false, snare: false, hat: false, bass: false };
 
@@ -303,13 +310,39 @@ function initAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === 'suspended') audioCtx.resume();
 }
-
-// Odemčení zvuku na Androidu při prvním dotyku obrazovky
 document.addEventListener('touchstart', initAudio, { once: true });
+
+// --- ŽIVÉ HRANÍ + KVANTIZOVANÉ NAHRÁVÁNÍ (REC) ---
+function toggleRec() {
+  initAudio();
+  isRecording = !isRecording;
+  const btn = document.getElementById('recBtn');
+  btn.classList.toggle('recording', isRecording);
+  btn.textContent = isRecording ? '● REC ON' : '● REC';
+  // Pokud sekvencer neběží, při zapnutí REC se rovnou spustí
+  if (isRecording && !isPlaying) togglePlay();
+}
 
 function triggerPad(e, layer) {
   if (e) e.preventDefault();
-  playSound(layer, 0);
+  initAudio();
+  playSound(layer, lastVisualStep);
+
+  // Pokud běží nahrávání (REC) a přehrávání, zapíše úder do nejbližšího kroku (kvantizace)
+  if (isRecording && isPlaying) {
+    const subdiv = (totalSteps === 12) ? 3 : 4;
+    const stepDuration = 60.0 / bpm / subdiv;
+    const elapsedSinceStep = audioCtx.currentTime - lastStepAudioTime;
+    // Pokud hráč klepl v druhé polovině kroku, zaokrouhlí se na následující krok
+    let targetStep = lastVisualStep;
+    if (elapsedSinceStep > stepDuration * 0.5) {
+      targetStep = (lastVisualStep + 1) % totalSteps;
+    }
+    patterns[layer][targetStep] = 1;
+    if (layer === selectedLayer) syncSlidersToPattern();
+    drawAll(lastVisualStep);
+    checkChallenge();
+  }
 }
 
 function playSound(layer, stepIndex, time = null) {
@@ -346,11 +379,18 @@ function playSound(layer, stepIndex, time = null) {
 function scheduler() {
   while (nextNoteTime < audioCtx.currentTime + 0.1) {
     const stepToPlay = currentStep;
+    const scheduledTime = nextNoteTime;
     ['kick', 'snare', 'hat', 'bass'].forEach(layer => {
-      if (!muted[layer] && patterns[layer][stepToPlay]) playSound(layer, stepToPlay, nextNoteTime);
+      if (!muted[layer] && patterns[layer][stepToPlay]) playSound(layer, stepToPlay, scheduledTime);
     });
-    const delayMs = Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000);
-    setTimeout(() => { if (isPlaying) drawAll(stepToPlay); }, delayMs);
+    const delayMs = Math.max(0, (scheduledTime - audioCtx.currentTime) * 1000);
+    setTimeout(() => {
+      if (isPlaying) {
+        lastVisualStep = stepToPlay;
+        lastStepAudioTime = audioCtx.currentTime;
+        drawAll(stepToPlay);
+      }
+    }, delayMs);
     const subdiv = (totalSteps === 12) ? 3 : 4;
     nextNoteTime += 60.0 / bpm / subdiv;
     currentStep = (currentStep + 1) % totalSteps;
@@ -367,6 +407,7 @@ function togglePlay() {
     currentStep = 0; nextNoteTime = audioCtx.currentTime + 0.05; scheduler();
   } else {
     btn.textContent = '▶ Start'; btn.classList.remove('playing');
+    if (isRecording) toggleRec();
     clearTimeout(schedulerTimer); drawAll(-1);
   }
 }
@@ -387,7 +428,8 @@ function drawCircle(canvas, layersToDraw, showNumbers, activeStep) {
   if (isPlaying && activeStep >= 0) {
     const pos = getStepCoords(activeStep, totalSteps, cx, cy, radius);
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(pos.x, pos.y);
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = isRecording ? 'rgba(248, 81, 73, 0.7)' : 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 2; ctx.stroke();
   }
 
   layersToDraw.forEach(layer => {
@@ -428,7 +470,6 @@ function drawAll(activeStep = -1) {
   ['kick', 'snare', 'hat', 'bass'].forEach(l => drawCircle(document.getElementById('mini-' + l), [l], false, activeStep));
 }
 
-// Větší dotyková zóna pro prst (poloměr 26 px)
 document.getElementById('mainCanvas').addEventListener('click', (e) => {
   const canvas = e.target, rect = canvas.getBoundingClientRect();
   const clickX = (e.clientX - rect.left) * (canvas.width / rect.width);
