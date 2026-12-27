@@ -2,8 +2,8 @@
 <html lang="cs">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rhythmic Geometry – Edukační Euklidův Sekvencer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rhythmic Geometry – Android & Touch Edice</title>
 <style>
   :root {
     --bg-dark: #0d1117;
@@ -11,83 +11,93 @@
     --border: #30363d;
     --text-main: #f0f6fc;
     --text-muted: #8b949e;
-    --kick-color: #facc15;   /* Žlutá */
-    --snare-color: #f87171;  /* Červená */
-    --hat-color: #38bdf8;    /* Modrá */
-    --bass-color: #a855f7;   /* Fialová */
+    --kick-color: #facc15;
+    --snare-color: #f87171;
+    --hat-color: #38bdf8;
+    --bass-color: #a855f7;
   }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  * {
+    box-sizing: border-box; margin: 0; padding: 0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    touch-action: manipulation; /* Odstraní 300ms zpoždění dotyku na Androidu */
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
   body { background: var(--bg-dark); color: var(--text-main); display: flex; flex-direction: column; min-height: 100vh; }
 
-  /* HEADER & PRESETS */
   header {
     background: var(--bg-panel); border-bottom: 1px solid var(--border);
-    padding: 12px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 10px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
   }
-  .logo { font-weight: 800; font-size: 1.2rem; letter-spacing: 1px; text-transform: uppercase; }
+  .logo { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.5px; text-transform: uppercase; }
   .logo span { color: var(--hat-color); }
-  .presets { display: flex; gap: 8px; flex-wrap: wrap; }
+  .presets { display: flex; gap: 5px; flex-wrap: wrap; }
+
   button {
     background: #21262d; color: var(--text-main); border: 1px solid var(--border);
-    padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; transition: 0.15s;
+    padding: 8px 11px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem;
   }
-  button:hover { background: #30363d; }
+  button:active { transform: scale(0.96); }
   button.active { background: var(--hat-color); color: #000; border-color: var(--hat-color); }
-  button.play-btn { background: #238636; border-color: #2ea043; color: #fff; min-width: 90px; }
+  button.play-btn { background: #238636; border-color: #2ea043; color: #fff; min-width: 85px; }
   button.play-btn.playing { background: #da3633; border-color: #f85149; }
   button.export-btn { background: #8957e5; border-color: #a371f7; color: #fff; }
 
-  /* MAIN LAYOUT (UI/UX GRID) */
   .workspace {
-    display: grid; grid-template-columns: 1fr 380px; flex: 1; max-width: 1400px; width: 100%; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 380px; flex: 1; max-width: 1300px; width: 100%; margin: 0 auto;
   }
   @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; } }
 
-  /* LEFT: VISUALIZER STAGE */
   .stage {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 20px; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px;
   }
-  .genre-header { text-align: center; margin-bottom: 10px; }
-  .genre-header h1 { font-size: 1.8rem; font-style: italic; letter-spacing: 2px; text-transform: uppercase; }
-  .bpm-control { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--text-muted); margin-top: 4px; }
-  .bpm-control input { width: 120px; }
+  .genre-header { text-align: center; margin-bottom: 6px; }
+  .genre-header h1 { font-size: 1.4rem; font-style: italic; letter-spacing: 1.5px; text-transform: uppercase; }
+  .bpm-control { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--text-muted); margin-top: 4px; font-size: 0.85rem; }
 
-  canvas#mainCanvas { max-width: 100%; height: auto; cursor: pointer; }
+  canvas#mainCanvas { width: 100%; max-width: 380px; height: auto; cursor: pointer; }
 
-  /* MINI PREVIEWS (Jak na obrázku dole) */
+  /* DOTYKOVÉ BICÍ PADY PRO HRANÍ PRSTY */
+  .touch-pads {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 440px; margin-top: 10px;
+  }
+  .pad-btn {
+    padding: 14px 4px; border-radius: 10px; font-weight: 800; font-size: 0.8rem;
+    text-align: center; border: 2px solid var(--border); background: #161b22; color: #fff;
+  }
+  .pad-btn:active, .pad-btn.hit { transform: scale(0.94); filter: brightness(1.4); }
+
+  /* MINI NÁHLEDY A VÝBĚR VRSTVY */
   .mini-previews {
-    display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; justify-content: center;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; width: 100%; max-width: 440px;
   }
   .mini-card {
     background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 8px 12px; text-align: center; width: 110px; cursor: pointer; transition: 0.2s;
+    padding: 6px; text-align: center; cursor: pointer;
   }
-  .mini-card.selected { border-color: #fff; box-shadow: 0 0 12px rgba(255,255,255,0.15); }
-  .mini-card span { display: block; font-size: 0.75rem; font-weight: 700; margin-top: 4px; letter-spacing: 0.5px; }
+  .mini-card.selected { border-color: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.2); }
+  .mini-card.muted { opacity: 0.4; }
+  .mini-card span.title { display: block; font-size: 0.72rem; font-weight: 700; margin-top: 2px; }
+  .mute-btn { margin-top: 4px; padding: 4px; font-size: 0.65rem; width: 100%; background: #0d1117; border-radius: 5px; }
+  .mute-btn.is-muted { background: #da3633; color: #fff; border-color: #f85149; }
 
-  /* RIGHT: CONTROLS & EDUCATION PANEL */
   .sidebar {
     background: var(--bg-panel); border-left: 1px solid var(--border);
-    padding: 20px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto;
+    padding: 14px; display: flex; flex-direction: column; gap: 12px;
   }
-  .panel-box { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
-  .panel-box h3 { font-size: 0.9rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; letter-spacing: 0.5px; }
+  .panel-box { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .panel-box h3 { font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
 
-  .layer-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
-  .layer-tab { padding: 6px; font-size: 0.8rem; text-align: center; border-radius: 4px; cursor: pointer; border: 1px solid var(--border); }
-  .layer-tab.active { font-weight: bold; color: #000; }
+  .slider-row { margin-bottom: 10px; }
+  .slider-row label { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px; }
+  .slider-row input[type="range"] { width: 100%; height: 24px; accent-color: var(--hat-color); }
 
-  .slider-row { margin-bottom: 12px; }
-  .slider-row label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
-  .slider-row input[type="range"] { width: 100%; accent-color: var(--hat-color); }
-
-  .edu-text { font-size: 0.88rem; line-height: 1.5; color: #c9d1d9; }
-  .edu-text strong { color: #fff; }
+  .edu-text { font-size: 0.84rem; line-height: 1.45; color: #c9d1d9; }
   .math-badge {
     display: inline-block; background: #21262d; border: 1px solid var(--border);
-    padding: 2px 8px; border-radius: 4px; font-family: monospace; font-size: 0.85rem; margin-top: 8px; color: var(--hat-color);
+    padding: 3px 8px; border-radius: 4px; font-family: monospace; font-size: 0.8rem; margin-top: 6px; color: var(--hat-color);
   }
 </style>
 </head>
@@ -96,19 +106,18 @@
 <header>
   <div class="logo">Rhythmic<span>Geometry</span></div>
   <div class="presets">
-    <button onclick="loadPreset('dnb')" id="btn-dnb" class="active">Drum & Bass</button>
+    <button onclick="loadPreset('dnb')" id="btn-dnb" class="active">DnB</button>
     <button onclick="loadPreset('halftime')" id="btn-halftime">Half-Time</button>
     <button onclick="loadPreset('shuffle')" id="btn-shuffle">Shuffle</button>
     <button onclick="loadPreset('house')" id="btn-house">House</button>
   </div>
-  <div style="display:flex; gap:8px;">
+  <div style="display:flex; gap:6px;">
     <button class="play-btn" id="playBtn" onclick="togglePlay()">▶ Start</button>
-    <button class="export-btn" onclick="exportMIDI()">⬇ Export MIDI</button>
+    <button class="export-btn" onclick="exportMIDI()">⬇ MIDI</button>
   </div>
 </header>
 
 <div class="workspace">
-  <!-- LEVÁ ČÁST: GEOMETRICKÝ KRUH -->
   <div class="stage">
     <div class="genre-header">
       <h1 id="genreTitle">DRUM & BASS</h1>
@@ -118,59 +127,73 @@
       </div>
     </div>
 
-    <canvas id="mainCanvas" width="440" height="440"></canvas>
+    <canvas id="mainCanvas" width="400" height="400"></canvas>
 
-    <!-- MINI NÁHLEDY NÁSTROJŮ -->
+    <!-- DOTYKOVÉ PADY PRO ŽIVÉ HRANÍ -->
+    <div class="touch-pads">
+      <button class="pad-btn" style="border-color:var(--kick-color); color:var(--kick-color);" ontouchstart="triggerPad(event, 'kick')" onmousedown="triggerPad(event, 'kick')">🥁 KICK</button>
+      <button class="pad-btn" style="border-color:var(--snare-color); color:var(--snare-color);" ontouchstart="triggerPad(event, 'snare')" onmousedown="triggerPad(event, 'snare')">🪘 SNARE</button>
+      <button class="pad-btn" style="border-color:var(--hat-color); color:var(--hat-color);" ontouchstart="triggerPad(event, 'hat')" onmousedown="triggerPad(event, 'hat')">🥢 HI-HAT</button>
+      <button class="pad-btn" style="border-color:var(--bass-color); color:var(--bass-color);" ontouchstart="triggerPad(event, 'bass')" onmousedown="triggerPad(event, 'bass')">🎸 BASS</button>
+    </div>
+
+    <!-- MINI NÁHLEDY & VÝBĚR VRSTVY -->
     <div class="mini-previews">
       <div class="mini-card selected" id="card-kick" onclick="selectLayer('kick')">
-        <canvas id="mini-kick" width="70" height="70"></canvas>
-        <span style="color:var(--kick-color)">KICK</span>
+        <canvas id="mini-kick" width="56" height="56"></canvas>
+        <span class="title" style="color:var(--kick-color)">KICK</span>
+        <button class="mute-btn" id="mute-kick" onclick="toggleMute(event, 'kick')">ZVUK ON</button>
       </div>
       <div class="mini-card" id="card-snare" onclick="selectLayer('snare')">
-        <canvas id="mini-snare" width="70" height="70"></canvas>
-        <span style="color:var(--snare-color)">SNARE</span>
+        <canvas id="mini-snare" width="56" height="56"></canvas>
+        <span class="title" style="color:var(--snare-color)">SNARE</span>
+        <button class="mute-btn" id="mute-snare" onclick="toggleMute(event, 'snare')">ZVUK ON</button>
       </div>
       <div class="mini-card" id="card-hat" onclick="selectLayer('hat')">
-        <canvas id="mini-hat" width="70" height="70"></canvas>
-        <span style="color:var(--hat-color)">HI-HAT</span>
+        <canvas id="mini-hat" width="56" height="56"></canvas>
+        <span class="title" style="color:var(--hat-color)">HI-HAT</span>
+        <button class="mute-btn" id="mute-hat" onclick="toggleMute(event, 'hat')">ZVUK ON</button>
       </div>
       <div class="mini-card" id="card-bass" onclick="selectLayer('bass')">
-        <canvas id="mini-bass" width="70" height="70"></canvas>
-        <span style="color:var(--bass-color)">BASS</span>
+        <canvas id="mini-bass" width="56" height="56"></canvas>
+        <span class="title" style="color:var(--bass-color)">BASS</span>
+        <button class="mute-btn" id="mute-bass" onclick="toggleMute(event, 'bass')">ZVUK ON</button>
       </div>
     </div>
   </div>
 
-  <!-- PRAVÁ ČÁST: EUKLIDŮV GENERÁTOR & EDUKACE -->
   <div class="sidebar">
-    <div class="panel-box">
-      <h3>Euklidův generátor vrstvy</h3>
-      <div class="layer-tabs">
-        <div class="layer-tab active" id="tab-kick" style="background:var(--kick-color)" onclick="selectLayer('kick')">Kick</div>
-        <div class="layer-tab" id="tab-snare" onclick="selectLayer('snare')">Snare</div>
-        <div class="layer-tab" id="tab-hat" onclick="selectLayer('hat')">Hi-Hat</div>
-        <div class="layer-tab" id="tab-bass" onclick="selectLayer('bass')">Bass</div>
+    <!-- INTERAKTIVNÍ ÚKOL -->
+    <div class="panel-box" style="border-color:#38bdf8;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <h3 style="margin:0; color:#38bdf8;">🎓 Praktické cvičení</h3>
+        <button onclick="nextChallenge()" style="padding:4px 8px; font-size:0.75rem;">Další úkol ↻</button>
       </div>
+      <div class="edu-text" id="challengeText">Klepni na „Další úkol“ pro procvičení geometrie rytmu.</div>
+      <div id="challengeStatus" style="margin-top:6px; font-size:0.82rem; font-weight:bold;"></div>
+    </div>
 
+    <!-- EUKLIDŮV GENERÁTOR -->
+    <div class="panel-box">
+      <h3>Euklidův generátor (<span id="activeLayerLabel" style="color:var(--kick-color)">KICK</span>)</h3>
       <div class="slider-row">
-        <label><span>Počet kroků (Steps / N)</span> <strong id="val-steps">16</strong></label>
+        <label><span>Kroky (Steps / N)</span> <strong id="val-steps">16</strong></label>
         <input type="range" id="slider-steps" min="4" max="16" value="16" oninput="updateEuclid()">
       </div>
       <div class="slider-row">
-        <label><span>Počet úderů (Hits / K)</span> <strong id="val-hits">2</strong></label>
+        <label><span>Údery (Hits / K)</span> <strong id="val-hits">2</strong></label>
         <input type="range" id="slider-hits" min="0" max="16" value="2" oninput="updateEuclid()">
       </div>
       <div class="slider-row">
-        <label><span>Otočení tvaru (Rotation)</span> <strong id="val-rot">0</strong></label>
+        <label><span>Otočení (Rotation)</span> <strong id="val-rot">0</strong></label>
         <input type="range" id="slider-rot" min="0" max="15" value="0" oninput="updateEuclid()">
       </div>
-      <p style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">
-        Tip: Kliknutím přímo na body na hlavním kruhu můžeš ručně přidávat nebo odebírat údery vybraného nástroje.
-      </p>
+      <button onclick="clearCurrentLayer()" style="width:100%; font-size:0.78rem;">Vymazat vybranou vrstvu</button>
     </div>
 
+    <!-- TEORIE -->
     <div class="panel-box">
-      <h3>Hudební a geometrický rozbor</h3>
+      <h3>Analýza rytmu</h3>
       <div class="edu-text" id="eduDescription"></div>
       <div class="math-badge" id="euclidNotation">E(2, 16)</div>
     </div>
@@ -178,75 +201,79 @@
 </div>
 
 <script>
-// --- STAV APLIKACE ---
-let isPlaying = false;
-let currentStep = 0;
-let bpm = 174;
-let totalSteps = 16;
-let selectedLayer = 'kick';
-let timerID = null;
-let audioCtx = null;
+let isPlaying = false, currentStep = 0, bpm = 174, totalSteps = 16, selectedLayer = 'kick';
+let audioCtx = null, nextNoteTime = 0.0, schedulerTimer = null;
+const colors = { kick: '#facc15', snare: '#f87171', hat: '#38bdf8', bass: '#a855f7' };
+let muted = { kick: false, snare: false, hat: false, bass: false };
 
-const colors = {
-  kick: '#facc15',
-  snare: '#f87171',
-  hat: '#38bdf8',
-  bass: '#a855f7'
-};
-
-// Aktivní kroky pro jednotlivé nástroje (indexováno od 0)
 let patterns = {
   kick:  [1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
   snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
   hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
   bass:  [1,0,0,0, 0,0,1,0, 1,0,1,0, 0,0,0,0]
 };
-
-// Basové noty (frekvence v Hz pro F moll)
-const bassNotes = [43.65, 43.65, 51.91, 49.00, 32.70]; // F1, F1, G#1, G1, C1
+const bassNotes = [43.65, 43.65, 51.91, 49.00, 32.70];
 
 const presets = {
   dnb: {
     title: 'DRUM & BASS', bpm: 174, steps: 16,
-    kick:  [1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
-    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
-    hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
-    bass:  [1,0,0,0, 0,0,1,0, 1,0,1,0, 0,0,0,0],
-    desc: '<strong>Synkopovaný (zlomený) rytmus:</strong> Snare tvoří pevnou vodorovnou osu (kroky 5 a 13). Kopák vynechává 3. dobu (krok 9) a posouvá se na 11. krok, čímž vytváří silný tah vpřed. Basa vyplňuje prázdný střed taktu.'
+    kick: [1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
+    snare:[0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    hat:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    bass: [1,0,0,0, 0,0,1,0, 1,0,1,0, 0,0,0,0],
+    desc: '<strong>Synkopovaný rytmus:</strong> Snare tvoří osu (5 a 13). Kopák vynechává 3. dobu (9) a posouvá se na 11. krok.'
   },
   halftime: {
     title: 'HALF-TIME', bpm: 174, steps: 16,
-    kick:  [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0],
-    snare: [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,1,1],
-    hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
-    bass:  [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0],
-    desc: '<strong>Iluze polovičního tempa:</strong> Přestože BPM zůstává 174, hlavní Snare dopadá až uprostřed taktu (krok 9). Kick tvoří rovnoramenný trojúhelník (1, 7, 11) a basa ho přesně kopíruje pro masivní tlak.'
+    kick: [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0],
+    snare:[0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,1,1],
+    hat:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    bass: [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0],
+    desc: '<strong>Iluze polovičního tempa:</strong> Hlavní Snare dopadá uprostřed taktu (krok 9). Kick tvoří trojúhelník (1, 7, 11).'
   },
   shuffle: {
     title: 'SHUFFLE', bpm: 96, steps: 12,
-    kick:  [1,0,0, 0,0,1, 1,0,0, 0,0,0],
-    snare: [0,0,0, 1,0,0, 0,0,1, 1,0,1],
-    hat:   [1,0,1, 1,0,1, 1,0,1, 1,0,1],
-    bass:  [1,0,1, 0,0,1, 1,0,1, 0,0,1],
-    desc: '<strong>Triolová mřížka (12 kroků):</strong> Každá doba má 3 dílky. Hi-hat vynechává prostřední trioly, což vytváří houpavý swing. Kopák na 6. kroku tvoří předrážku před 3. dobou (krok 7).'
+    kick: [1,0,0, 0,0,1, 1,0,0, 0,0,0],
+    snare:[0,0,0, 1,0,0, 0,0,1, 1,0,1],
+    hat:  [1,0,1, 1,0,1, 1,0,1, 1,0,1],
+    bass: [1,0,1, 0,0,1, 1,0,1, 0,0,1],
+    desc: '<strong>Triolová mřížka (12 kroků):</strong> Hi-hat vynechává prostřední trioly. Kopák na 6. kroku tvoří houpavou předrážku.'
   },
   house: {
     title: 'HOUSE', bpm: 124, steps: 16,
-    kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
-    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
-    hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,1,1,1],
-    bass:  [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,1,1,0],
-    desc: '<strong>Four-on-the-floor & Off-beat:</strong> Kick tvoří dokonalý čtverec E(4,16). Hi-hat a basa se kopáku vyhýbají a hrají na přesný opak (off-beat: kroky 3, 7, 11, 15).'
+    kick: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+    snare:[0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    hat:  [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,1,1,1],
+    bass: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,1,1,0],
+    desc: '<strong>Four-on-the-floor:</strong> Kick tvoří pravidelný čtverec E(4,16). Hi-hat a basa hrají na přesný opak (off-beat).'
   }
 };
 
-// --- BJORKLUNDŮV EUKLIDŮV ALGORITMUS ---
+const challenges = [
+  { text: "Úkol 1: Postav základní <b>House kopák</b> – čtverec E(4, 16) na krocích 1, 5, 9 a 13.", check: () => totalSteps === 16 && patterns.kick.join('') === '1000100010001000' },
+  { text: "Úkol 2: Vytvoř <b>Off-beat Hi-Hat</b> – otoč čtverec na modré vrstvě na kroky 3, 7, 11, 15.", check: () => totalSteps === 16 && patterns.hat.join('') === '0010001000100010' },
+  { text: "Úkol 3: Nastav kubánské <b>Tresillo E(3, 8)</b> na vrstvě <b>Snare</b> (8 kroků, 3 údery).", check: () => totalSteps === 8 && patterns.snare.join('') === '10010010' }
+];
+let currentChallengeIdx = -1;
+
+function nextChallenge() {
+  currentChallengeIdx = (currentChallengeIdx + 1) % challenges.length;
+  document.getElementById('challengeText').innerHTML = challenges[currentChallengeIdx].text;
+  document.getElementById('challengeStatus').textContent = "Čekám na splnění...";
+  document.getElementById('challengeStatus').style.color = "#8b949e";
+}
+
+function checkChallenge() {
+  if (currentChallengeIdx >= 0 && challenges[currentChallengeIdx].check()) {
+    document.getElementById('challengeStatus').textContent = "✅ Správně! Geometrie přesně sedí.";
+    document.getElementById('challengeStatus').style.color = "#3fb950";
+  }
+}
+
 function generateEuclidean(hits, steps, rotation) {
   if (hits <= 0) return new Array(steps).fill(0);
   if (hits >= steps) return new Array(steps).fill(1);
-  let pattern = [];
-  let counts = [], remainders = [];
-  let divisor = steps - hits;
+  let pattern = [], counts = [], remainders = [], divisor = steps - hits;
   remainders.push(hits);
   let level = 0;
   while (true) {
@@ -257,7 +284,6 @@ function generateEuclidean(hits, steps, rotation) {
     if (remainders[level] <= 1) break;
   }
   counts.push(divisor);
-
   function build(lvl) {
     if (lvl === -1) pattern.push(0);
     else if (lvl === -2) pattern.push(1);
@@ -267,229 +293,154 @@ function generateEuclidean(hits, steps, rotation) {
     }
   }
   build(level);
-  // Zarovnání na 1. dobu a aplikace rotace
   let firstOne = pattern.indexOf(1);
   if (firstOne > 0) pattern = pattern.slice(firstOne).concat(pattern.slice(0, firstOne));
   let rot = ((rotation % steps) + steps) % steps;
   return pattern.slice(steps - rot).concat(pattern.slice(0, steps - rot));
 }
 
-// --- WEB AUDIO API SYNTETIZÁTOR ---
 function initAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === 'suspended') audioCtx.resume();
 }
 
-function playSound(layer, stepIndex) {
-  if (!audioCtx) return;
-  const now = audioCtx.currentTime;
+// Odemčení zvuku na Androidu při prvním dotyku obrazovky
+document.addEventListener('touchstart', initAudio, { once: true });
 
+function triggerPad(e, layer) {
+  if (e) e.preventDefault();
+  playSound(layer, 0);
+}
+
+function playSound(layer, stepIndex, time = null) {
+  initAudio();
+  const now = time || audioCtx.currentTime;
   if (layer === 'kick') {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(140, now);
-    osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
-    gain.gain.setValueAtTime(0.9, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + 0.25);
-  }
-  else if (layer === 'snare') {
-    // Šum + tělo
-    const bufferSize = audioCtx.sampleRate * 0.18;
-    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const data = buffer.getChannelData(0);
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(145, now); osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
+    gain.gain.setValueAtTime(0.9, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.25);
+  } else if (layer === 'snare') {
+    const bufferSize = audioCtx.sampleRate * 0.18, buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate), data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = buffer;
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = 'highpass'; filter.frequency.value = 900;
-    const gain = audioCtx.createGain();
-    gain.gain.setValueAtTime(0.55, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
-    noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-    noise.start(now);
-  }
-  else if (layer === 'hat') {
-    const bufferSize = audioCtx.sampleRate * 0.06;
-    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const data = buffer.getChannelData(0);
+    const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = 900;
+    const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.55, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+    noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination); noise.start(now);
+  } else if (layer === 'hat') {
+    const bufferSize = audioCtx.sampleRate * 0.06, buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate), data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = buffer;
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = 'highpass'; filter.frequency.value = 6000;
-    const gain = audioCtx.createGain();
-    gain.gain.setValueAtTime(0.25, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-    noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-    noise.start(now);
-  }
-  else if (layer === 'bass') {
-    const osc = audioCtx.createOscillator();
-    const filter = audioCtx.createBiquadFilter();
-    const gain = audioCtx.createGain();
-    osc.type = 'sawtooth';
-    const freq = bassNotes[stepIndex % bassNotes.length];
-    osc.frequency.setValueAtTime(freq, now);
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(380, now);
-    filter.frequency.exponentialRampToValueAtTime(90, now + 0.22);
-    gain.gain.setValueAtTime(0.45, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-    osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + 0.24);
+    const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.value = 6000;
+    const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination); noise.start(now);
+  } else if (layer === 'bass') {
+    const osc = audioCtx.createOscillator(), filter = audioCtx.createBiquadFilter(), gain = audioCtx.createGain();
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(bassNotes[stepIndex % bassNotes.length], now);
+    filter.type = 'lowpass'; filter.frequency.setValueAtTime(380, now); filter.frequency.exponentialRampToValueAtTime(90, now + 0.22);
+    gain.gain.setValueAtTime(0.45, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.24);
   }
 }
 
-// --- SEKVENCER SMYČKA ---
+function scheduler() {
+  while (nextNoteTime < audioCtx.currentTime + 0.1) {
+    const stepToPlay = currentStep;
+    ['kick', 'snare', 'hat', 'bass'].forEach(layer => {
+      if (!muted[layer] && patterns[layer][stepToPlay]) playSound(layer, stepToPlay, nextNoteTime);
+    });
+    const delayMs = Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000);
+    setTimeout(() => { if (isPlaying) drawAll(stepToPlay); }, delayMs);
+    const subdiv = (totalSteps === 12) ? 3 : 4;
+    nextNoteTime += 60.0 / bpm / subdiv;
+    currentStep = (currentStep + 1) % totalSteps;
+  }
+  schedulerTimer = setTimeout(scheduler, 25.0);
+}
+
 function togglePlay() {
   initAudio();
   isPlaying = !isPlaying;
   const btn = document.getElementById('playBtn');
   if (isPlaying) {
-    btn.textContent = '⏹ Stop';
-    btn.classList.add('playing');
-    currentStep = 0;
-    scheduleStep();
+    btn.textContent = '⏹ Stop'; btn.classList.add('playing');
+    currentStep = 0; nextNoteTime = audioCtx.currentTime + 0.05; scheduler();
   } else {
-    btn.textContent = '▶ Start';
-    btn.classList.remove('playing');
-    clearTimeout(timerID);
-    drawAll();
+    btn.textContent = '▶ Start'; btn.classList.remove('playing');
+    clearTimeout(schedulerTimer); drawAll(-1);
   }
 }
 
-function scheduleStep() {
-  if (!isPlaying) return;
-  ['kick', 'snare', 'hat', 'bass'].forEach(layer => {
-    if (patterns[layer][currentStep]) playSound(layer, currentStep);
-  });
-  drawAll();
-  const subdiv = (totalSteps === 12) ? 3 : 4; // Trioly vs Šestnáctiny
-  const stepDurationMs = (60 / bpm / subdiv) * 1000;
-  currentStep = (currentStep + 1) % totalSteps;
-  timerID = setTimeout(scheduleStep, stepDurationMs);
-}
-
-// --- VYKRESLOVÁNÍ GEOMETRIE ---
 function getStepCoords(index, total, cx, cy, radius) {
   const angle = (index / total) * Math.PI * 2 - Math.PI / 2;
-  return {
-    x: cx + Math.cos(angle) * radius,
-    y: cy + Math.sin(angle) * radius
-  };
+  return { x: cx + Math.cos(angle) * radius, y: cy + Math.sin(angle) * radius };
 }
 
 function drawCircle(canvas, layersToDraw, showNumbers, activeStep) {
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width, h = canvas.height;
-  const cx = w / 2, cy = h / 2;
+  const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2;
   const radius = showNumbers ? w * 0.36 : w * 0.38;
-
   ctx.clearRect(0, 0, w, h);
 
-  // Vnější kružnice
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.strokeStyle = '#30363d';
-  ctx.lineWidth = showNumbers ? 2 : 1;
-  ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = '#30363d'; ctx.lineWidth = showNumbers ? 2 : 1; ctx.stroke();
 
-  // Ručička přehrávače
   if (isPlaying && activeStep >= 0) {
     const pos = getStepCoords(activeStep, totalSteps, cx, cy, radius);
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(pos.x, pos.y);
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(pos.x, pos.y);
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.stroke();
   }
 
-  // Geometrické obrazce pro vrstvy
   layersToDraw.forEach(layer => {
-    const pat = patterns[layer];
-    const activePoints = [];
-    for (let i = 0; i < totalSteps; i++) {
-      if (pat[i]) activePoints.push(getStepCoords(i, totalSteps, cx, cy, radius));
-    }
+    const pat = patterns[layer], activePoints = [];
+    for (let i = 0; i < totalSteps; i++) if (pat[i]) activePoints.push(getStepCoords(i, totalSteps, cx, cy, radius));
 
     if (activePoints.length > 0) {
-      ctx.beginPath();
-      ctx.moveTo(activePoints[0].x, activePoints[0].y);
-      for (let i = 1; i < activePoints.length; i++) {
-        ctx.lineTo(activePoints[i].x, activePoints[i].y);
-      }
+      ctx.beginPath(); ctx.moveTo(activePoints[0].x, activePoints[0].y);
+      for (let i = 1; i < activePoints.length; i++) ctx.lineTo(activePoints[i].x, activePoints[i].y);
       if (activePoints.length > 2) ctx.closePath();
-
-      ctx.strokeStyle = colors[layer];
-      ctx.lineWidth = showNumbers ? 2.5 : 1.8;
-      ctx.stroke();
-
-      if (showNumbers && activePoints.length > 2) {
-        ctx.fillStyle = colors[layer] + '18'; // Jemná průhledná výplň
-        ctx.fill();
+      ctx.strokeStyle = muted[layer] ? colors[layer] + '44' : colors[layer];
+      ctx.lineWidth = showNumbers ? 2.5 : 1.8; ctx.stroke();
+      if (showNumbers && activePoints.length > 2 && !muted[layer]) {
+        ctx.fillStyle = colors[layer] + '18'; ctx.fill();
       }
     }
-
-    // Vrcholy (uzly)
     activePoints.forEach(pt => {
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, showNumbers ? 6 : 3, 0, Math.PI * 2);
-      ctx.fillStyle = colors[layer];
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, showNumbers ? 7 : 3, 0, Math.PI * 2);
+      ctx.fillStyle = muted[layer] ? colors[layer] + '44' : colors[layer]; ctx.fill();
     });
   });
 
-  // Čísla kroků na hlavním kruhu
   if (showNumbers) {
     for (let i = 0; i < totalSteps; i++) {
       const pt = getStepCoords(i, totalSteps, cx, cy, radius);
-      const labelPt = getStepCoords(i, totalSteps, cx, cy, radius + 24);
-
-      // Malý prázdný kroužek pro neaktivní kroky
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
-      ctx.strokeStyle = (isPlaying && i === activeStep) ? '#fff' : '#484f58';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
+      const labelPt = getStepCoords(i, totalSteps, cx, cy, radius + 23);
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+      ctx.strokeStyle = (isPlaying && i === activeStep) ? '#fff' : '#484f58'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = (isPlaying && i === activeStep) ? '#fff' : '#8b949e';
       ctx.font = (i % (totalSteps / 4) === 0) ? 'bold 13px sans-serif' : '11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(i + 1, labelPt.x, labelPt.y);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i + 1, labelPt.x, labelPt.y);
     }
   }
 }
 
-function drawAll() {
-  const stepToHighlight = isPlaying ? (currentStep - 1 + totalSteps) % totalSteps : -1;
-  drawCircle(document.getElementById('mainCanvas'), ['bass', 'hat', 'snare', 'kick'], true, stepToHighlight);
-  ['kick', 'snare', 'hat', 'bass'].forEach(l => {
-    drawCircle(document.getElementById('mini-' + l), [l], false, stepToHighlight);
-  });
+function drawAll(activeStep = -1) {
+  drawCircle(document.getElementById('mainCanvas'), ['bass', 'hat', 'snare', 'kick'], true, activeStep);
+  ['kick', 'snare', 'hat', 'bass'].forEach(l => drawCircle(document.getElementById('mini-' + l), [l], false, activeStep));
 }
 
-// --- INTERAKCE A OVLÁDÁNÍ ---
+// Větší dotyková zóna pro prst (poloměr 26 px)
 document.getElementById('mainCanvas').addEventListener('click', (e) => {
-  const canvas = e.target;
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  const clickX = (e.clientX - rect.left) * scaleX;
-  const clickY = (e.clientY - rect.top) * scaleY;
-
+  const canvas = e.target, rect = canvas.getBoundingClientRect();
+  const clickX = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const clickY = (e.clientY - rect.top) * (canvas.height / rect.height);
   const cx = canvas.width / 2, cy = canvas.height / 2, radius = canvas.width * 0.36;
+
   for (let i = 0; i < totalSteps; i++) {
     const pt = getStepCoords(i, totalSteps, cx, cy, radius);
-    const dist = Math.hypot(clickX - pt.x, clickY - pt.y);
-    if (dist < 18) {
+    if (Math.hypot(clickX - pt.x, clickY - pt.y) < 26) {
       patterns[selectedLayer][i] = patterns[selectedLayer][i] ? 0 : 1;
-      syncSlidersToPattern();
-      drawAll();
+      if (patterns[selectedLayer][i] && !isPlaying) playSound(selectedLayer, i);
+      syncSlidersToPattern(); drawAll(-1); checkChallenge();
       break;
     }
   }
@@ -497,20 +448,25 @@ document.getElementById('mainCanvas').addEventListener('click', (e) => {
 
 function selectLayer(layer) {
   selectedLayer = layer;
-  ['kick', 'snare', 'hat', 'bass'].forEach(l => {
-    const tab = document.getElementById('tab-' + l);
-    const card = document.getElementById('card-' + l);
-    if (l === layer) {
-      tab.classList.add('active');
-      tab.style.background = colors[l];
-      card.classList.add('selected');
-    } else {
-      tab.classList.remove('active');
-      tab.style.background = 'transparent';
-      card.classList.remove('selected');
-    }
-  });
+  ['kick', 'snare', 'hat', 'bass'].forEach(l => document.getElementById('card-' + l).classList.toggle('selected', l === layer));
+  const lbl = document.getElementById('activeLayerLabel');
+  lbl.textContent = layer.toUpperCase(); lbl.style.color = colors[layer];
   syncSlidersToPattern();
+}
+
+function toggleMute(e, layer) {
+  e.stopPropagation();
+  muted[layer] = !muted[layer];
+  const btn = document.getElementById('mute-' + layer), card = document.getElementById('card-' + layer);
+  btn.textContent = muted[layer] ? 'ZTLUMENO' : 'ZVUK ON';
+  btn.classList.toggle('is-muted', muted[layer]);
+  card.classList.toggle('muted', muted[layer]);
+  drawAll(-1);
+}
+
+function clearCurrentLayer() {
+  patterns[selectedLayer] = new Array(totalSteps).fill(0);
+  syncSlidersToPattern(); drawAll(-1); checkChallenge();
 }
 
 function syncSlidersToPattern() {
@@ -528,7 +484,6 @@ function updateEuclid() {
   const newSteps = parseInt(document.getElementById('slider-steps').value);
   const hits = Math.min(parseInt(document.getElementById('slider-hits').value), newSteps);
   const rot = parseInt(document.getElementById('slider-rot').value);
-
   if (newSteps !== totalSteps) {
     totalSteps = newSteps;
     ['kick', 'snare', 'hat', 'bass'].forEach(l => {
@@ -537,14 +492,13 @@ function updateEuclid() {
     });
   }
   patterns[selectedLayer] = generateEuclidean(hits, totalSteps, rot);
-
   document.getElementById('val-steps').textContent = totalSteps;
   document.getElementById('val-hits').textContent = hits;
   document.getElementById('val-rot').textContent = rot;
   document.getElementById('slider-hits').max = totalSteps;
   document.getElementById('slider-rot').max = totalSteps - 1;
   document.getElementById('euclidNotation').textContent = `E(${hits}, ${totalSteps}) | rotace +${rot}`;
-  drawAll();
+  drawAll(-1); checkChallenge();
 }
 
 function updateBPM(val) {
@@ -554,95 +508,52 @@ function updateBPM(val) {
 
 function loadPreset(key) {
   const p = presets[key];
-  bpm = p.bpm;
-  totalSteps = p.steps;
-  patterns.kick = [...p.kick];
-  patterns.snare = [...p.snare];
-  patterns.hat = [...p.hat];
-  patterns.bass = [...p.bass];
-
+  bpm = p.bpm; totalSteps = p.steps;
+  patterns.kick = [...p.kick]; patterns.snare = [...p.snare]; patterns.hat = [...p.hat]; patterns.bass = [...p.bass];
   document.getElementById('genreTitle').textContent = p.title;
   document.getElementById('bpmSlider').value = bpm;
   document.getElementById('bpmDisplay').textContent = `${bpm} BPM`;
   document.getElementById('eduDescription').innerHTML = p.desc;
-
   document.querySelectorAll('.presets button').forEach(b => b.classList.remove('active'));
   document.getElementById('btn-' + key).classList.add('active');
-
-  selectLayer(selectedLayer);
-  drawAll();
+  selectLayer(selectedLayer); drawAll(-1);
 }
 
-// --- EXPORT DO STANDARDNÍHO MIDI SOUBORU (.MID) ---
 function exportMIDI() {
-  // Generátor binárního SMF (Standard MIDI File - Format 0, 120 ticks per quarter note)
-  const ticksPerQuarter = 120;
-  const subdiv = (totalSteps === 12) ? 3 : 4;
-  const stepTicks = ticksPerQuarter / (subdiv / 4) / (totalSteps / 4) * (totalSteps / 4) / subdiv;
-  // Přesně: 1 čtvrťová doba = 120 tiků. V 16-krokovém taktu je 1 krok = 30 tiků. V 12-krokovém = 40 tiků.
-  const dt = (totalSteps === 12) ? 40 : 30;
-
-  // General MIDI bicí (kanál 10 -> status 0x99 / 0x89) a basa (kanál 1 -> status 0x90 / 0x80)
-  const midiNotes = { kick: 36, snare: 38, hat: 42, bass: 29 }; // C1, D1, F#1, F0
+  const ticksPerQuarter = 120, dt = (totalSteps === 12) ? 40 : 30;
+  const midiNotes = { kick: 36, snare: 38, hat: 42, bass: 29 };
   let events = [];
-
   for (let step = 0; step < totalSteps; step++) {
     const time = step * dt;
     ['kick', 'snare', 'hat', 'bass'].forEach(layer => {
-      if (patterns[layer][step]) {
+      if (!muted[layer] && patterns[layer][step]) {
         const ch = (layer === 'bass') ? 0 : 9;
-        const note = midiNotes[layer];
-        events.push({ time: time, status: 0x90 | ch, note: note, vel: 100 });
-        events.push({ time: time + Math.floor(dt * 0.8), status: 0x80 | ch, note: note, vel: 0 });
+        events.push({ time: time, status: 0x90 | ch, note: midiNotes[layer], vel: 100 });
+        events.push({ time: time + Math.floor(dt * 0.8), status: 0x80 | ch, note: midiNotes[layer], vel: 0 });
       }
     });
   }
-
   events.sort((a, b) => a.time - b.time);
-
   let trackBytes = [];
-  // Nastavení tempa (Meta event 0x51)
-  const microsecPerQuarter = Math.round(60000000 / bpm);
-  trackBytes.push(0x00, 0xFF, 0x51, 0x03,
-    (microsecPerQuarter >> 16) & 0xFF,
-    (microsecPerQuarter >> 8) & 0xFF,
-    microsecPerQuarter & 0xFF
-  );
-
+  const mpq = Math.round(60000000 / bpm);
+  trackBytes.push(0x00, 0xFF, 0x51, 0x03, (mpq >> 16) & 0xFF, (mpq >> 8) & 0xFF, mpq & 0xFF);
   let lastTime = 0;
   events.forEach(ev => {
-    let delta = ev.time - lastTime;
-    lastTime = ev.time;
-    // Variable Length Quantity (VLQ)
+    let delta = ev.time - lastTime; lastTime = ev.time;
     let vlq = [delta & 0x7F];
     while ((delta >>= 7) > 0) vlq.unshift((delta & 0x7F) | 0x80);
     trackBytes.push(...vlq, ev.status, ev.note, ev.vel);
   });
-
-  // End of Track
   trackBytes.push(0x00, 0xFF, 0x2F, 0x00);
-
-  const header = [
-    0x4D, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, // MThd
-    0x00, 0x00, 0x00, 0x01, 0x00, ticksPerQuarter   // Format 0, 1 track, 120 TPQ
-  ];
+  const header = [0x4D,0x54,0x68,0x64, 0,0,0,6, 0,0, 0,1, 0,ticksPerQuarter];
   const trkLen = trackBytes.length;
-  const trackHeader = [
-    0x4D, 0x54, 0x72, 0x6B,
-    (trkLen >> 24) & 0xFF, (trkLen >> 16) & 0xFF, (trkLen >> 8) & 0xFF, trkLen & 0xFF
-  ];
-
-  const midiFile = new Uint8Array([...header, ...trackHeader, ...trackBytes]);
-  const blob = new Blob([midiFile], { type: 'audio/midi' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${document.getElementById('genreTitle').textContent.toLowerCase().replace(/\s+/g, '-')}-groove.mid`;
+  const trackHeader = [0x4D,0x54,0x72,0x6B, (trkLen>>24)&0xFF, (trkLen>>16)&0xFF, (trkLen>>8)&0xFF, trkLen&0xFF];
+  const blob = new Blob([new Uint8Array([...header, ...trackHeader, ...trackBytes])], { type: 'audio/midi' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `${document.getElementById('genreTitle').textContent.toLowerCase().replace(/\s+/g, '-')}.mid`;
   a.click();
-  URL.revokeObjectURL(url);
 }
 
-// Startovní inicializace
 loadPreset('dnb');
 </script>
 </body>
