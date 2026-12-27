@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Rhythmic Geometry PRO – Edukační & Live Sekvencer</title>
+<title>Rhythmic Geometry PRO – 8 Žánrů & Live Sekvencer</title>
 <style>
   :root {
     --bg-dark: #0d1117;
@@ -29,15 +29,19 @@
 
   header {
     background: var(--bg-panel); border-bottom: 1px solid var(--border);
-    padding: 10px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 10px 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .header-top {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
   }
   .logo { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.5px; text-transform: uppercase; }
   .logo span { color: var(--hat-color); }
+
   .presets { display: flex; gap: 5px; flex-wrap: wrap; }
 
   button {
     background: #21262d; color: var(--text-main); border: 1px solid var(--border);
-    padding: 8px 10px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.78rem;
+    padding: 7px 10px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.76rem;
   }
   button:active { transform: scale(0.95); }
   button.active { background: var(--hat-color); color: #000; border-color: var(--hat-color); }
@@ -63,7 +67,6 @@
 
   canvas#mainCanvas { width: 100%; max-width: 370px; height: auto; cursor: pointer; }
 
-  /* DOTYKOVÉ PADY */
   .touch-pads {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 440px; margin-top: 8px;
   }
@@ -73,7 +76,6 @@
   }
   .pad-btn:active { transform: scale(0.93); filter: brightness(1.5); }
 
-  /* MINI NÁHLEDY */
   .mini-previews {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; width: 100%; max-width: 440px;
   }
@@ -108,17 +110,23 @@
 <body>
 
 <header>
-  <div class="logo">Rhythmic<span>Geometry</span></div>
+  <div class="header-top">
+    <div class="logo">Rhythmic<span>Geometry</span> PRO</div>
+    <div style="display:flex; gap:6px;">
+      <button class="play-btn" id="playBtn" onclick="togglePlay()">▶ Start</button>
+      <button class="rec-btn" id="recBtn" onclick="toggleRec()">● REC</button>
+      <button class="export-btn" onclick="exportMIDI()">⬇ MIDI</button>
+    </div>
+  </div>
   <div class="presets">
     <button onclick="loadPreset('dnb')" id="btn-dnb" class="active">DnB</button>
+    <button onclick="loadPreset('raggajungle')" id="btn-raggajungle">Ragga Jungle</button>
     <button onclick="loadPreset('halftime')" id="btn-halftime">Half-Time</button>
+    <button onclick="loadPreset('dubstep')" id="btn-dubstep">Dubstep</button>
+    <button onclick="loadPreset('breakbeat')" id="btn-breakbeat">Breakbeat</button>
     <button onclick="loadPreset('shuffle')" id="btn-shuffle">Shuffle</button>
     <button onclick="loadPreset('house')" id="btn-house">House</button>
-  </div>
-  <div style="display:flex; gap:6px;">
-    <button class="play-btn" id="playBtn" onclick="togglePlay()">▶ Start</button>
-    <button class="rec-btn" id="recBtn" onclick="toggleRec()">● REC</button>
-    <button class="export-btn" onclick="exportMIDI()">⬇ MIDI</button>
+    <button onclick="loadPreset('techno')" id="btn-techno">Techno</button>
   </div>
 </header>
 
@@ -134,7 +142,6 @@
 
     <canvas id="mainCanvas" width="400" height="400"></canvas>
 
-    <!-- DOTYKOVÉ PADY (S PODPOROU ŽIVÉHO NAHRÁVÁNÍ REC) -->
     <div class="touch-pads">
       <button class="pad-btn" style="border-color:var(--kick-color); color:var(--kick-color);" ontouchstart="triggerPad(event, 'kick')" onmousedown="triggerPad(event, 'kick')">🥁 KICK</button>
       <button class="pad-btn" style="border-color:var(--snare-color); color:var(--snare-color);" ontouchstart="triggerPad(event, 'snare')" onmousedown="triggerPad(event, 'snare')">🪘 SNARE</button>
@@ -142,7 +149,6 @@
       <button class="pad-btn" style="border-color:var(--bass-color); color:var(--bass-color);" ontouchstart="triggerPad(event, 'bass')" onmousedown="triggerPad(event, 'bass')">🎸 BASS</button>
     </div>
 
-    <!-- MINI NÁHLEDY & VÝBĚR VRSTVY -->
     <div class="mini-previews">
       <div class="mini-card selected" id="card-kick" onclick="selectLayer('kick')">
         <canvas id="mini-kick" width="56" height="56"></canvas>
@@ -168,7 +174,6 @@
   </div>
 
   <div class="sidebar">
-    <!-- INTERAKTIVNÍ ÚKOL -->
     <div class="panel-box" style="border-color:#38bdf8;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <h3 style="margin:0; color:#38bdf8;">🎓 Praktické cvičení</h3>
@@ -178,7 +183,6 @@
       <div id="challengeStatus" style="margin-top:6px; font-size:0.82rem; font-weight:bold;"></div>
     </div>
 
-    <!-- EUKLIDŮV GENERÁTOR -->
     <div class="panel-box">
       <h3>Euklidův generátor (<span id="activeLayerLabel" style="color:var(--kick-color)">KICK</span>)</h3>
       <div class="slider-row">
@@ -196,7 +200,6 @@
       <button onclick="clearCurrentLayer()" style="width:100%; font-size:0.78rem;">Vymazat vybranou vrstvu</button>
     </div>
 
-    <!-- TEORIE -->
     <div class="panel-box">
       <h3>Analýza rytmu</h3>
       <div class="edu-text" id="eduDescription"></div>
@@ -230,6 +233,14 @@ const presets = {
     bass: [1,0,0,0, 0,0,1,0, 1,0,1,0, 0,0,0,0],
     desc: '<strong>Synkopovaný rytmus:</strong> Snare tvoří osu (5 a 13). Kopák vynechává 3. dobu (9) a posouvá se na 11. krok.'
   },
+  raggajungle: {
+    title: 'RAGGA JUNGLE (AMEN)', bpm: 170, steps: 16,
+    kick: [1,0,1,0, 0,0,0,0, 0,0,1,1, 0,0,0,0],
+    snare:[0,0,0,0, 1,0,0,1, 0,1,0,0, 1,0,0,1],
+    hat:  [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+    bass: [1,0,0,1, 0,0,1,0, 0,0,1,0, 0,0,0,0],
+    desc: '<strong>Rozsekaný Amen Break & Dub Reggae basa:</strong> Komplexní asymetrický mnohoúhelník virblu (kroky 5, 8, 10, 13, 16) s rychlými 16tinovými hi-hat a houpavou dubovou basou.'
+  },
   halftime: {
     title: 'HALF-TIME', bpm: 174, steps: 16,
     kick: [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0],
@@ -237,6 +248,22 @@ const presets = {
     hat:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
     bass: [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0],
     desc: '<strong>Iluze polovičního tempa:</strong> Hlavní Snare dopadá uprostřed taktu (krok 9). Kick tvoří trojúhelník (1, 7, 11).'
+  },
+  dubstep: {
+    title: 'DUBSTEP', bpm: 140, steps: 16,
+    kick: [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,1,0],
+    snare:[0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+    hat:  [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,0,1,0],
+    bass: [1,0,1,0, 1,0,1,0, 0,0,1,0, 1,0,1,0],
+    desc: '<strong>Masivní 3. doba & Wobble basa:</strong> Snare bije osamoceně na 9. kroku (3. doba). Kick má dlouhou mezeru až do 15. kroku, zatímco basa pulzuje uvnitř.'
+  },
+  breakbeat: {
+    title: 'BREAKBEAT', bpm: 132, steps: 16,
+    kick: [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0],
+    snare:[0,0,0,0, 1,0,0,1, 0,1,0,0, 1,0,0,0],
+    hat:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    bass: [1,0,0,1, 0,0,1,0, 0,0,1,0, 1,0,0,0],
+    desc: '<strong>Funky Breakbeat:</strong> Kopák tvoří trojúhelník (1, 7, 11) a virbl přidává synkopované „ghost notes“ na 8. a 10. kroku kolem hlavních dob 5 a 13.'
   },
   shuffle: {
     title: 'SHUFFLE', bpm: 96, steps: 12,
@@ -253,13 +280,22 @@ const presets = {
     hat:  [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,1,1,1],
     bass: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,1,1,0],
     desc: '<strong>Four-on-the-floor:</strong> Kick tvoří pravidelný čtverec E(4,16). Hi-hat a basa hrají na přesný opak (off-beat).'
+  },
+  techno: {
+    title: 'TECHNO (EUCLID)', bpm: 135, steps: 16,
+    kick: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+    snare:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+    hat:  [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+    bass: [1,0,0,1, 0,0,1,0, 0,0,1,0, 0,1,0,0],
+    desc: '<strong>Hypnotické Euklidovské Techno:</strong> Rovný čtverec kopáku E(4,16) v kombinaci s asymetrickým pětiúhelníkem basy E(5,16), který vytváří neustálý polyrytmický pohyb.'
   }
 };
 
 const challenges = [
   { text: "Úkol 1: Postav základní <b>House kopák</b> – čtverec E(4, 16) na krocích 1, 5, 9 a 13.", check: () => totalSteps === 16 && patterns.kick.join('') === '1000100010001000' },
   { text: "Úkol 2: Vytvoř <b>Off-beat Hi-Hat</b> – otoč čtverec na modré vrstvě na kroky 3, 7, 11, 15.", check: () => totalSteps === 16 && patterns.hat.join('') === '0010001000100010' },
-  { text: "Úkol 3: Nastav kubánské <b>Tresillo E(3, 8)</b> na vrstvě <b>Snare</b> (8 kroků, 3 údery).", check: () => totalSteps === 8 && patterns.snare.join('') === '10010010' }
+  { text: "Úkol 3: Vytvoř <b>Techno polyrytmus E(5, 16)</b> na vrstvě <b>Bass</b> (16 kroků, 5 úderů).", check: () => totalSteps === 16 && patterns.bass.reduce((a,b)=>a+b,0) === 5 && patterns.bass[0] === 1 && patterns.bass[3] === 1 },
+  { text: "Úkol 4: Nastav kubánské <b>Tresillo E(3, 8)</b> na vrstvě <b>Snare</b> (8 kroků, 3 údery).", check: () => totalSteps === 8 && patterns.snare.join('') === '10010010' }
 ];
 let currentChallengeIdx = -1;
 
@@ -312,14 +348,12 @@ function initAudio() {
 }
 document.addEventListener('touchstart', initAudio, { once: true });
 
-// --- ŽIVÉ HRANÍ + KVANTIZOVANÉ NAHRÁVÁNÍ (REC) ---
 function toggleRec() {
   initAudio();
   isRecording = !isRecording;
   const btn = document.getElementById('recBtn');
   btn.classList.toggle('recording', isRecording);
   btn.textContent = isRecording ? '● REC ON' : '● REC';
-  // Pokud sekvencer neběží, při zapnutí REC se rovnou spustí
   if (isRecording && !isPlaying) togglePlay();
 }
 
@@ -328,12 +362,10 @@ function triggerPad(e, layer) {
   initAudio();
   playSound(layer, lastVisualStep);
 
-  // Pokud běží nahrávání (REC) a přehrávání, zapíše úder do nejbližšího kroku (kvantizace)
   if (isRecording && isPlaying) {
     const subdiv = (totalSteps === 12) ? 3 : 4;
     const stepDuration = 60.0 / bpm / subdiv;
     const elapsedSinceStep = audioCtx.currentTime - lastStepAudioTime;
-    // Pokud hráč klepl v druhé polovině kroku, zaokrouhlí se na následující krok
     let targetStep = lastVisualStep;
     if (elapsedSinceStep > stepDuration * 0.5) {
       targetStep = (lastVisualStep + 1) % totalSteps;
